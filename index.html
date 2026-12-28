@@ -4465,7 +4465,7 @@ function refreshFacOpts(){const s=$('#c3-fac');if(!s)return;const opts=facilityO
 /* ================= 3D 공통 틀 (three.js r128) =================
    화면마다 장면 하나만 돌리므로 렌더러는 하나를 돌려 쓴다. WebGL이 안 되면 mount()가 null을 돌려주고 각 화면이 대체 그림을 쓴다. */
 const S3=(function(){
-  let R=null,envT=null,cur=null,bad=false;
+  let R=null,envT=null,cur=null,bad=false,lost=0;
   const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isDark=()=>document.documentElement.getAttribute('data-theme')==='dark';
   const C=h=>new THREE.Color(h).convertSRGBToLinear();
@@ -4476,7 +4476,7 @@ const S3=(function(){
       R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:true});
       R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
       R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setClearColor(0,0);
-      R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();bad=true;const c=cur;cur=null;if(c&&c.onLost)c.onLost();R=null;});
+      R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();bad=++lost>3;const c=cur;cur=null;R=null;if(c&&c.onLost)c.onLost();});
       // 은은한 스튜디오 조명(반사용)
       const s=new THREE.Scene(),box=(w,h,d,x,y,z,c,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:C(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);s.add(m);};
       box(40,40,40,0,0,0,'#A9BACB',.34);box(16,.2,9,-5,14,1,'#FFFFFF',3.4);box(.2,8,10,-16,5,3,'#FFEFD8',1.8);box(12,5,.2,5,5,-17,'#CFE4F6',1.5);box(40,.2,40,0,-12,0,'#5E6A70',.3);
@@ -4538,7 +4538,7 @@ const S3=(function(){
     const mo=new MutationObserver(()=>{th();if(W)st.render();});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     const ro=new ResizeObserver(()=>{if(cur===st&&size()){st.labels.forEach(l=>l.w=0);st.render();st.kick();}});ro.observe(host);
     const io=new IntersectionObserver(es=>{st.vis=es[es.length-1].isIntersecting;if(st.vis)st.kick();});io.observe(host);
-    st.stop=keep=>{if(raf)cancelAnimationFrame(raf);raf=0;mo.disconnect();ro.disconnect();io.disconnect();hs.forEach(h=>h[0].removeEventListener(h[1],h[2],h[3]));if(cv.parentNode)cv.remove();lay.remove();free(scene);if(cur===st)cur=null;};
+    st.stop=keep=>{if(st.dead)return;st.dead=true;if(raf)cancelAnimationFrame(raf);raf=0;mo.disconnect();ro.disconnect();io.disconnect();hs.forEach(h=>h[0].removeEventListener(h[1],h[2],h[3]));if(cv.parentNode===host)cv.remove();lay.remove();free(scene);if(cur===st)cur=null;};
     st.onLost=()=>{st.stop();if(o.lost)o.lost();};
     o.build(st,scene);th();size();st.kick();
     return st;}
